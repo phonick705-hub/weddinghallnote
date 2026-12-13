@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "weddingHall": {
+      "title": "WeddingHall",
+      "description": "Represents a wedding hall candidate with rental fee, meal cost, dates, and review details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier" },
+        "roomId": { "type": "string", "description": "Shared room identifier (6-digit code or custom id)" },
+        "name": { "type": "string", "description": "Wedding hall name" },
+        "status": { "type": "string", "enum": ["reviewing", "scheduled", "visited", "rejected", "contracted"] },
+        "visitDate": { "type": "string", "description": "Scheduled or completed visit date (YYYY-MM-DD)" },
+        "visitTime": { "type": "string", "description": "Scheduled or completed visit time (HH:mm)" },
+        "weddingDate": { "type": "string", "description": "Target wedding ceremony date (YYYY-MM-DD or empty)" },
+        "location": { "type": "string", "description": "Geographical location or address" },
+        "mapUrl": { "type": "string", "description": "Naver/Kakao/Google Map URL" },
+        "rentalFee": { "type": "number", "description": "Hall rental cost in KRW" },
+        "mealCost": { "type": "number", "description": "Meal cost per guest in KRW" },
+        "ceremonyDuration": { "type": "number", "description": "Wedding ceremony duration in minutes (e.g. 70, 90, 120, 180)" },
+        "sameDayBenefit": { "type": "string", "description": "Same-day contract benefits or promotional services" },
+        "parkingInfo": { "type": "string", "description": "Parking capacity and location notes" },
+        "memo": { "type": "string", "description": "Review and consultation notes" },
+        "rejectionReason": { "type": "string", "description": "Reason for rejection if status is rejected" },
+        "rating": { "type": "number", "description": "Rating score from 1 to 5" },
+        "additionalCosts": { "type": "array", "description": "Optional additional expenses like floral decor" },
+        "createdAt": { "type": "number", "description": "Creation timestamp in ms" },
+        "updatedAt": { "type": "number", "description": "Last updated timestamp in ms" }
+      },
+      "required": ["id", "roomId", "name", "status", "rentalFee", "mealCost"]
+    },
+    "room": {
+      "title": "Room",
+      "description": "Shared room metadata for collaborative couples (admin-issued)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Room 6-digit code or custom ID" },
+        "name": { "type": "string", "description": "Room display title or couple label" },
+        "guaranteeGuestCount": { "type": "number", "description": "Shared target guest count for real-time recalculation" },
+        "createdBy": { "type": "string", "description": "Admin UID who issued the room code" },
+        "createdAt": { "type": "number", "description": "Creation timestamp in ms" },
+        "updatedAt": { "type": "number", "description": "Last updated timestamp in ms" }
+      },
+      "required": ["id", "guaranteeGuestCount"]
+    },
+    "admin": {
+      "title": "Admin",
+      "description": "Authorized administrator record for room issuance and management",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Admin Firebase UID" },
+        "email": { "type": "string", "description": "Admin email address" }
+      },
+      "required": ["uid", "email"]
+    },
+    "userProfile": {
+      "title": "UserProfile",
+      "description": "User profile with connected current wedding planner room",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Google Auth UID" },
+        "email": { "type": "string", "description": "User email address" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "photoURL": { "type": "string", "description": "Avatar URL" },
+        "currentRoomId": { "type": "string", "description": "Currently active wedding room ID" },
+        "savedRooms": { "type": "array", "description": "List of rooms accessible by user" },
+        "updatedAt": { "type": "number", "description": "Update timestamp" }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "/rooms/{roomId}": {
+      "schema": "room",
+      "description": "Shared room document storing global guest count and room metadata (issued by admin)"
+    },
+    "/rooms/{roomId}/halls/{hallId}": {
+      "schema": "weddingHall",
+      "description": "Wedding hall items belonging to the shared room"
+    },
+    "/users/{userId}": {
+      "schema": "userProfile",
+      "description": "User account linking and automatic multi-device synchronization profile"
+    },
+    "/admins/{adminId}": {
+      "schema": "admin",
+      "description": "Administrator role lookup documents"
+    }
+  }
+}
