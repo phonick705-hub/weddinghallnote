@@ -84,7 +84,10 @@ export default function App() {
     }
     const savedRoom = localStorage.getItem(STORAGE_KEY_ROOM);
     if (savedRoom && savedRoom.trim()) {
-      return savedRoom.trim().toUpperCase();
+      const upper = savedRoom.trim().toUpperCase();
+      if (!isSampleRoom(upper)) {
+        return upper;
+      }
     }
     return '';
   });
@@ -92,7 +95,7 @@ export default function App() {
   // 2. Core State
   const [halls, setHalls] = useState<WeddingHall[]>([]);
   const [guestCount, setGuestCount] = useState<number>(() => {
-    if (!roomId) return 250;
+    if (!roomId || isSampleRoom(roomId)) return 250;
     const saved = localStorage.getItem(`${STORAGE_KEY_LOCAL_GUEST}${roomId}`);
     return saved ? parseInt(saved, 10) || 250 : 250;
   });
@@ -166,13 +169,30 @@ export default function App() {
 
       if (cancelled) return;
       setIsRoomValidated(true);
-      localStorage.setItem(STORAGE_KEY_ROOM, roomId);
-      const savedGuest = localStorage.getItem(`${STORAGE_KEY_LOCAL_GUEST}${roomId}`);
-      if (savedGuest) {
-        const parsed = parseInt(savedGuest, 10);
-        if (!isNaN(parsed) && parsed > 0) setGuestCount(parsed);
-      } else {
+      if (isSampleRoom(roomId)) {
+        try {
+          localStorage.removeItem(`${STORAGE_KEY_LOCAL_HALLS}${roomId}`);
+          localStorage.removeItem(`${STORAGE_KEY_LOCAL_GUEST}${roomId}`);
+          localStorage.removeItem(`${STORAGE_KEY_ROOM_SEEDED}${roomId}`);
+          if (localStorage.getItem(STORAGE_KEY_ROOM)?.trim().toUpperCase() === roomId) {
+            localStorage.removeItem(STORAGE_KEY_ROOM);
+          }
+        } catch {}
         setGuestCount(250);
+        setSearchQuery('');
+        setSelectedStatus('all');
+        setSortKey('visitDate');
+        setSortOrder('asc');
+        setViewMode('table');
+      } else {
+        localStorage.setItem(STORAGE_KEY_ROOM, roomId);
+        const savedGuest = localStorage.getItem(`${STORAGE_KEY_LOCAL_GUEST}${roomId}`);
+        if (savedGuest) {
+          const parsed = parseInt(savedGuest, 10);
+          if (!isNaN(parsed) && parsed > 0) setGuestCount(parsed);
+        } else {
+          setGuestCount(250);
+        }
       }
 
       const url = new URL(window.location.href);
