@@ -63,8 +63,54 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
 }) => {
   const [isSortOpen, setIsSortOpen] = useState(false);
   const [sortCoords, setSortCoords] = useState<{ top: number; left: number } | null>(null);
+  const [activeMobileIndex, setActiveMobileIndex] = useState(0);
   const sortBtnRef = useRef<HTMLButtonElement>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const hallHeaderRefs = useRef<Array<HTMLTableCellElement | null>>([]);
+
+  useEffect(() => {
+    setActiveMobileIndex(0);
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTo({ left: 0 });
+    }
+  }, [halls.length, sortKey, sortOrder]);
+
+  const handleTableScroll = () => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const stickyOffset = 96;
+    const containerLeft = container.getBoundingClientRect().left + stickyOffset;
+
+    let closestIdx = 0;
+    let closestDist = Infinity;
+    halls.forEach((_, idx) => {
+      const th = hallHeaderRefs.current[idx];
+      if (!th) return;
+      const dist = Math.abs(th.getBoundingClientRect().left - containerLeft);
+      if (dist < closestDist) {
+        closestDist = dist;
+        closestIdx = idx;
+      }
+    });
+    setActiveMobileIndex(closestIdx);
+  };
+
+  const scrollToHallIndex = (idx: number) => {
+    const container = scrollContainerRef.current;
+    const clamped = Math.max(0, Math.min(halls.length - 1, idx));
+    const th = hallHeaderRefs.current[clamped];
+    if (!container || !th) return;
+    const stickyOffset = 96;
+    const targetLeft =
+      container.scrollLeft +
+      (th.getBoundingClientRect().left - container.getBoundingClientRect().left - stickyOffset);
+    container.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: 'smooth',
+    });
+    setActiveMobileIndex(clamped);
+  };
 
   const updateSortPosition = () => {
     if (!sortBtnRef.current) return;
@@ -159,9 +205,9 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
   const renderSortIndicator = (key: SortKey) => {
     if (sortKey !== key) return null;
     return sortOrder === 'asc' ? (
-      <ChevronUp className="w-3.5 h-3.5 text-[#4A6B53] inline ml-1 shrink-0" />
+      <ChevronUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#4A6B53] inline ml-0.5 sm:ml-1 shrink-0" />
     ) : (
-      <ChevronDown className="w-3.5 h-3.5 text-[#4A6B53] inline ml-1 shrink-0" />
+      <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#4A6B53] inline ml-0.5 sm:ml-1 shrink-0" />
     );
   };
 
@@ -175,17 +221,17 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
       <th
         scope="row"
         onClick={sortField ? () => handleHeaderClick(sortField) : undefined}
-        className={`sticky left-0 z-20 bg-[#FAF8F5] py-2 pr-3 pl-1 text-left align-middle w-[144px] sm:w-[164px] min-w-[144px] sm:min-w-[164px] ${
+        className={`sticky left-0 z-20 bg-[#FAF8F5] py-0.5 sm:py-2 pr-1 sm:pr-3 pl-0 sm:pl-1 text-left align-middle w-[88px] sm:w-[164px] min-w-[88px] sm:min-w-[164px] ${
           isSortable ? 'cursor-pointer group' : ''
         }`}
       >
-        <div className="flex flex-col gap-0.5 py-2 px-2.5 rounded-xl transition-colors group-hover:bg-[#F0ECE3]">
-          <div className="flex items-center gap-0.5 text-xs font-semibold text-stone-700">
+        <div className="flex flex-col gap-0.5 py-1 sm:py-2 px-1.5 sm:px-2.5 rounded-lg sm:rounded-xl transition-colors group-hover:bg-[#F0ECE3]">
+          <div className="flex items-center gap-0.5 text-[11px] sm:text-xs font-semibold text-stone-700 leading-tight break-keep">
             <span>{label}</span>
             {sortField && renderSortIndicator(sortField)}
           </div>
           {subLabel && (
-            <span className="text-[11px] font-normal text-stone-500">{subLabel}</span>
+            <span className="text-[10px] sm:text-[11px] font-normal text-stone-500 leading-tight">{subLabel}</span>
           )}
         </div>
       </th>
@@ -197,14 +243,14 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
     position: 'header' | 'middle' | 'footer'
   ) => {
     const borderColor = isLowest ? 'border-[#86AE91]' : 'border-[#E5E1D8]';
-    const base = `bg-white border-x ${borderColor} min-w-[280px] sm:min-w-[292px] px-4`;
+    const base = `bg-white border-x ${borderColor} w-[calc(100vw-124px)] min-w-[232px] max-w-[320px] sm:w-auto sm:min-w-[292px] sm:max-w-none px-2.5 sm:px-4 snap-start sm:snap-align-none`;
     if (position === 'header') {
-      return `${base} border-t rounded-t-[22px] pt-4 pb-3 align-top`;
+      return `${base} border-t rounded-t-[18px] sm:rounded-t-[22px] pt-2.5 pb-1.5 sm:pt-4 sm:pb-3 align-top`;
     }
     if (position === 'footer') {
-      return `${base} border-b rounded-b-[22px] pt-1.5 pb-4 align-top`;
+      return `${base} border-b rounded-b-[18px] sm:rounded-b-[22px] pt-0.5 pb-2.5 sm:pt-1.5 sm:pb-4 align-top`;
     }
-    return `${base} py-1.5 align-middle`;
+    return `${base} py-0.5 sm:py-1.5 align-middle`;
   };
 
   if (halls.length === 0) {
@@ -229,22 +275,57 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
   }
 
   return (
-    <div className="overflow-x-auto custom-scrollbar pb-4">
-      <table className="w-full text-left border-separate border-spacing-x-3.5 border-spacing-y-0">
+    <div className="space-y-1.5 sm:space-y-0">
+      {/* Mobile Single-Hall Pagination Helper */}
+      {halls.length > 1 && (
+        <div className="flex sm:hidden items-center justify-between px-1 text-[11px] text-stone-500">
+          <span className="font-medium truncate">
+            좌우로 밀어 한 눈에 비교 ({activeMobileIndex + 1} / {halls.length})
+          </span>
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => scrollToHallIndex(activeMobileIndex - 1)}
+              disabled={activeMobileIndex <= 0}
+              className="px-2 py-1 bg-white border border-[#D9D3C7] rounded-lg text-stone-700 disabled:opacity-40 cursor-pointer"
+              aria-label="이전 웨딩홀"
+            >
+              이전
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToHallIndex(activeMobileIndex + 1)}
+              disabled={activeMobileIndex >= halls.length - 1}
+              className="px-2 py-1 bg-white border border-[#D9D3C7] rounded-lg text-stone-700 disabled:opacity-40 cursor-pointer"
+              aria-label="다음 웨딩홀"
+            >
+              다음
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div
+        ref={scrollContainerRef}
+        onScroll={handleTableScroll}
+        className="overflow-x-auto custom-scrollbar pb-2 sm:pb-4 snap-x snap-mandatory sm:snap-none scroll-pl-[96px] sm:scroll-pl-0"
+      >
+        <table className="w-full text-left border-separate border-spacing-x-2 sm:border-spacing-x-3.5 border-spacing-y-0">
         {/* Top Header: Sticky Left Corner + Standalone Card Headers */}
         <thead>
           <tr>
             <th
               scope="col"
-              className="sticky left-0 z-20 bg-[#FAF8F5] py-4 pr-3 pl-1 w-[144px] sm:w-[164px] min-w-[144px] sm:min-w-[164px] align-bottom"
+              className="sticky left-0 z-20 bg-[#FAF8F5] py-2 sm:py-4 pr-1 sm:pr-3 pl-0 sm:pl-1 w-[88px] sm:w-[164px] min-w-[88px] sm:min-w-[164px] align-bottom"
             >
-              <div className="px-2 py-2 rounded-xl space-y-2">
+              <div className="px-1 sm:px-2 py-1.5 sm:py-2 rounded-xl space-y-1.5 sm:space-y-2">
                 <div>
-                  <div className="text-xs font-semibold text-stone-700">
+                  <div className="text-[11px] sm:text-xs font-semibold text-stone-700 leading-tight break-keep">
                     웨딩홀 비교 항목
                   </div>
-                  <p className="text-[11px] font-normal text-stone-400 mt-0.5">
-                    총 {halls.length}곳 비교 중
+                  <p className="text-[10px] sm:text-[11px] font-normal text-stone-400 mt-0.5">
+                    총 {halls.length}곳
+                    <span className="hidden sm:inline"> 비교 중</span>
                   </p>
                 </div>
 
@@ -253,15 +334,15 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
                     ref={sortBtnRef}
                     type="button"
                     onClick={handleToggleSortMenu}
-                    className="w-full inline-flex items-center justify-between gap-1 px-2.5 py-1.5 bg-white hover:bg-[#F3F0EA] border border-[#D9D3C7] rounded-lg text-[11px] font-semibold text-stone-700 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                    className="w-full inline-flex items-center justify-between gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-1 sm:py-1.5 bg-white hover:bg-[#F3F0EA] border border-[#D9D3C7] rounded-lg text-[10px] sm:text-[11px] font-semibold text-stone-700 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
                     title="비교표 정렬 기준 선택"
                   >
-                    <span className="inline-flex items-center gap-1 min-w-0">
-                      <ArrowUpDown className="w-3 h-3 text-[#4A6B53] shrink-0" />
+                    <span className="inline-flex items-center gap-0.5 sm:gap-1 min-w-0">
+                      <ArrowUpDown className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-[#4A6B53] shrink-0" />
                       <span className="truncate">{getActiveSortLabel()}</span>
                     </span>
                     <ChevronDown
-                      className={`w-3 h-3 text-stone-400 shrink-0 transition-transform ${
+                      className={`w-2.5 h-2.5 sm:w-3 sm:h-3 text-stone-400 shrink-0 transition-transform ${
                         isSortOpen ? 'rotate-180' : ''
                       }`}
                     />
@@ -311,35 +392,38 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
               </div>
             </th>
 
-            {halls.map((hall) => {
+            {halls.map((hall, idx) => {
               const totalCost = calculateTotalCost(hall, guestCount);
               const isLowest = lowestHallId === hall.id && hall.status !== 'rejected';
               return (
                 <th
                   key={hall.id}
+                  ref={(el) => {
+                    hallHeaderRefs.current[idx] = el;
+                  }}
                   scope="col"
                   className={getCardColClasses(isLowest, 'header')}
                 >
-                  <div className="flex flex-col justify-between gap-3 pb-3.5 border-b border-dashed border-[#DCD7CD] h-full">
-                    <div className="flex items-start justify-between gap-2">
+                  <div className="flex flex-col justify-between gap-2 sm:gap-3 pb-2.5 sm:pb-3.5 border-b border-dashed border-[#DCD7CD] h-full">
+                    <div className="flex items-start justify-between gap-1.5 sm:gap-2">
                       <div className="min-w-0 flex-1">
                         {isLowest && (
-                          <div className="inline-flex items-center gap-1 text-[11px] font-bold text-[#284232] mb-1">
-                            <Award className="w-3.5 h-3.5 text-[#4A6B53] shrink-0" />
+                          <div className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold text-[#284232] mb-0.5 sm:mb-1">
+                            <Award className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#4A6B53] shrink-0" />
                             <span>최저 견적</span>
                           </div>
                         )}
-                        <h3 className="text-base font-bold text-stone-900 leading-snug break-keep">
+                        <h3 className="text-sm sm:text-base font-bold text-stone-900 leading-snug break-keep">
                           {hall.name}
                         </h3>
 
                         {/* Location & Map directly under Hall Name in small text */}
                         {(hall.location || hall.mapUrl) && (
-                          <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-normal text-stone-500 leading-snug">
+                          <div className="mt-0.5 sm:mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] sm:text-[11px] font-normal text-stone-500 leading-snug">
                             {hall.location && (
-                              <span className="inline-flex items-start gap-1 break-words" title={hall.location}>
-                                <MapPin className="w-3 h-3 text-stone-400 shrink-0 mt-0.5" />
-                                <span>{hall.location}</span>
+                              <span className="inline-flex items-center sm:items-start gap-1 min-w-0 max-w-full" title={hall.location}>
+                                <MapPin className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-stone-400 shrink-0 sm:mt-0.5" />
+                                <span className="truncate sm:whitespace-normal">{hall.location}</span>
                               </span>
                             )}
                             {hall.mapUrl && (
@@ -347,7 +431,7 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
                                 href={hall.mapUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#4A6B53] hover:text-[#284232] hover:underline shrink-0"
+                                className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-medium text-[#4A6B53] hover:text-[#284232] hover:underline shrink-0"
                                 title="지도에서 보기 (새 창)"
                               >
                                 <span>지도</span>
@@ -362,7 +446,7 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onEditHall(hall)}
-                          className="p-1.5 text-stone-400 hover:text-[#284232] hover:bg-[#F3F0EA] rounded-lg transition-colors"
+                          className="p-1 sm:p-1.5 text-stone-400 hover:text-[#284232] hover:bg-[#F3F0EA] rounded-lg transition-colors"
                           title="수정"
                           aria-label={`${hall.name} 수정`}
                         >
@@ -371,7 +455,7 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
                         <button
                           type="button"
                           onClick={() => onDeleteHall(hall)}
-                          className="p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          className="p-1 sm:p-1.5 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                           title="삭제"
                           aria-label={`${hall.name} 삭제`}
                         >
@@ -382,22 +466,22 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
 
                     {/* Expected Total Cost summary */}
                     <div
-                      className={`rounded-xl px-3 py-2 flex items-baseline justify-between gap-2 tabular-nums font-mono ${
+                      className={`rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 flex items-baseline justify-between gap-2 tabular-nums font-mono ${
                         isLowest ? 'bg-[#EDF5EF]' : 'bg-[#F8F7F4]'
                       }`}
                     >
-                      <span className="text-[11px] font-sans font-medium text-stone-500 whitespace-nowrap">
+                      <span className="text-[10px] sm:text-[11px] font-sans font-medium text-stone-500 whitespace-nowrap">
                         예상 총액 ({guestCount}명)
                       </span>
                       <div className="text-right">
                         <span
-                          className={`text-sm font-bold ${
+                          className={`text-xs sm:text-sm font-bold ${
                             isLowest ? 'text-[#284232]' : 'text-stone-900'
                           }`}
                         >
                           {formatManwon(totalCost)}
                         </span>
-                        <span className="block text-[10px] font-normal text-stone-400">
+                        <span className="block text-[9px] sm:text-[10px] font-normal text-stone-400">
                           {formatKRW(totalCost)}
                         </span>
                       </div>
@@ -417,8 +501,8 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
               const isLowest = lowestHallId === hall.id && hall.status !== 'rejected';
               return (
                 <td key={hall.id} className={getCardColClasses(isLowest, 'middle')}>
-                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-2.5 py-2 flex flex-col gap-1.5 items-start">
-                    <div className="flex items-center justify-between gap-1.5 flex-nowrap w-full">
+                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-2 sm:px-2.5 py-1.5 sm:py-2 flex flex-col gap-1 sm:gap-1.5 items-start">
+                    <div className="flex items-center justify-between gap-1 sm:gap-1.5 flex-nowrap w-full">
                       <StatusBadgeDropdown
                         hall={hall}
                         onStatusChange={onStatusChange}
@@ -432,7 +516,7 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
                       )}
                     </div>
                     {hall.status === 'rejected' && hall.rejectionReason && (
-                      <span className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded-md font-medium">
+                      <span className="text-[10px] sm:text-[11px] text-rose-700 bg-rose-50 border border-rose-200/80 px-2 py-0.5 rounded-md font-medium">
                         탈락 사유: {hall.rejectionReason}
                       </span>
                     )}
@@ -449,13 +533,13 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
               const isLowest = lowestHallId === hall.id && hall.status !== 'rejected';
               return (
                 <td key={hall.id} className={getCardColClasses(isLowest, 'middle')}>
-                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-3.5 py-2.5 flex items-center justify-between">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
+                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 flex items-center justify-between">
+                    <Star className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-amber-400 text-amber-400 shrink-0" />
                     <div className="inline-flex items-baseline gap-1 font-mono tabular-nums">
-                      <span className="text-amber-600 font-semibold text-sm">
+                      <span className="text-amber-600 font-semibold text-xs sm:text-sm">
                         {hall.rating || 0}
                       </span>
-                      <span className="text-[11px] text-stone-400">/ 5점</span>
+                      <span className="text-[10px] sm:text-[11px] text-stone-400">/ 5점</span>
                     </div>
                   </div>
                 </td>
@@ -470,16 +554,16 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
               const isLowest = lowestHallId === hall.id && hall.status !== 'rejected';
               return (
                 <td key={hall.id} className={getCardColClasses(isLowest, 'middle')}>
-                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-3.5 py-2.5 flex items-baseline justify-end gap-1 tabular-nums font-mono">
+                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 flex items-baseline justify-end gap-1 tabular-nums font-mono">
                     {hall.ceremonyDuration ? (
                       <>
-                        <span className="text-stone-900 font-medium text-sm">
+                        <span className="text-stone-900 font-medium text-xs sm:text-sm">
                           {hall.ceremonyDuration}
                         </span>
-                        <span className="text-xs font-sans text-stone-400">분</span>
+                        <span className="text-[11px] sm:text-xs font-sans text-stone-400">분</span>
                       </>
                     ) : (
-                      <span className="text-xs font-sans text-stone-400">미정</span>
+                      <span className="text-[11px] sm:text-xs font-sans text-stone-400">미정</span>
                     )}
                   </div>
                 </td>
@@ -494,11 +578,11 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
               const isLowest = lowestHallId === hall.id && hall.status !== 'rejected';
               return (
                 <td key={hall.id} className={getCardColClasses(isLowest, 'middle')}>
-                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-3.5 py-2.5 flex items-baseline justify-between gap-2 tabular-nums font-mono">
-                    <span className="text-stone-900 font-medium text-sm">
+                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 flex items-baseline justify-between gap-2 tabular-nums font-mono">
+                    <span className="text-stone-900 font-medium text-xs sm:text-sm">
                       {formatManwon(hall.rentalFee)}
                     </span>
-                    <span className="text-[11px] text-stone-400">
+                    <span className="text-[10px] sm:text-[11px] text-stone-400">
                       {formatKRW(hall.rentalFee)}
                     </span>
                   </div>
@@ -514,11 +598,11 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
               const isLowest = lowestHallId === hall.id && hall.status !== 'rejected';
               return (
                 <td key={hall.id} className={getCardColClasses(isLowest, 'middle')}>
-                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-3.5 py-2.5 flex items-baseline justify-between gap-2 tabular-nums font-mono">
-                    <span className="text-stone-900 font-medium text-sm">
+                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 flex items-baseline justify-between gap-2 tabular-nums font-mono">
+                    <span className="text-stone-900 font-medium text-xs sm:text-sm">
                       {formatManwon(hall.mealCost)}
                     </span>
-                    <span className="text-[11px] text-stone-400">
+                    <span className="text-[10px] sm:text-[11px] text-stone-400">
                       {formatKRW(hall.mealCost)}
                     </span>
                   </div>
@@ -535,11 +619,11 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
               const isLowest = lowestHallId === hall.id && hall.status !== 'rejected';
               return (
                 <td key={hall.id} className={getCardColClasses(isLowest, 'middle')}>
-                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-3.5 py-2.5 flex items-baseline justify-between gap-2 tabular-nums font-mono">
-                    <span className="text-stone-900 font-medium text-sm">
+                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2.5 flex items-baseline justify-between gap-2 tabular-nums font-mono">
+                    <span className="text-stone-900 font-medium text-xs sm:text-sm">
                       {formatManwon(mealTotal)}
                     </span>
-                    <span className="text-[11px] text-stone-400">
+                    <span className="text-[10px] sm:text-[11px] text-stone-400">
                       {formatKRW(mealTotal)}
                     </span>
                   </div>
@@ -556,19 +640,19 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
               const isLowest = lowestHallId === hall.id && hall.status !== 'rejected';
               return (
                 <td key={hall.id} className={getCardColClasses(isLowest, 'middle')}>
-                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-3.5 py-2.5">
+                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2.5">
                     {additionalTotal > 0 ? (
-                      <div className="flex flex-col gap-1.5">
+                      <div className="flex flex-col gap-1">
                         <div className="flex items-baseline justify-between gap-2 tabular-nums font-mono">
-                          <span className="text-stone-900 font-medium text-sm">
+                          <span className="text-stone-900 font-medium text-xs sm:text-sm">
                             +{formatManwon(additionalTotal)}
                           </span>
-                          <span className="text-[11px] font-sans text-stone-400">
+                          <span className="text-[10px] sm:text-[11px] font-sans text-stone-400">
                             {hall.additionalCosts?.length}건
                           </span>
                         </div>
                         {hall.additionalCosts && hall.additionalCosts.length > 0 && (
-                          <ul className="space-y-0.5 pt-1.5 border-t border-[#E7E3DA] text-[11px] text-stone-500">
+                          <ul className="space-y-0.5 pt-1 border-t border-[#E7E3DA] text-[10px] sm:text-[11px] text-stone-500">
                             {hall.additionalCosts.map((c) => (
                               <li key={c.id} className="flex items-center justify-between gap-2">
                                 <span className="truncate">{c.name}</span>
@@ -581,7 +665,7 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
                         )}
                       </div>
                     ) : (
-                      <span className="text-xs text-stone-400">없음</span>
+                      <span className="text-[11px] sm:text-xs text-stone-400">없음</span>
                     )}
                   </div>
                 </td>
@@ -596,8 +680,8 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
               const isLowest = lowestHallId === hall.id && hall.status !== 'rejected';
               return (
                 <td key={hall.id} className={getCardColClasses(isLowest, 'middle')}>
-                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-3.5 py-2.5">
-                    <p className="text-xs text-stone-700 leading-relaxed whitespace-pre-wrap break-words">
+                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2.5">
+                    <p className="text-[11px] sm:text-xs text-stone-700 leading-snug sm:leading-relaxed whitespace-pre-wrap break-words">
                       {hall.sameDayBenefit || '-'}
                     </p>
                   </div>
@@ -613,8 +697,8 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
               const isLowest = lowestHallId === hall.id && hall.status !== 'rejected';
               return (
                 <td key={hall.id} className={getCardColClasses(isLowest, 'middle')}>
-                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-3.5 py-2.5">
-                    <p className="text-xs text-stone-700 leading-relaxed break-words">
+                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2.5">
+                    <p className="text-[11px] sm:text-xs text-stone-700 leading-snug sm:leading-relaxed break-words">
                       {hall.parkingInfo || '-'}
                     </p>
                   </div>
@@ -630,8 +714,8 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
               const isLowest = lowestHallId === hall.id && hall.status !== 'rejected';
               return (
                 <td key={hall.id} className={getCardColClasses(isLowest, 'footer')}>
-                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-3.5 py-2.5">
-                    <p className="text-xs text-stone-700 leading-relaxed whitespace-pre-wrap break-words">
+                  <div className="bg-[#F8F7F4] border border-[#E7E3DA] rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2.5">
+                    <p className="text-[11px] sm:text-xs text-stone-700 leading-snug sm:leading-relaxed whitespace-pre-wrap break-words">
                       {hall.memo || '-'}
                     </p>
                   </div>
@@ -640,7 +724,8 @@ export const HallTableView: React.FC<HallTableViewProps> = ({
             })}
           </tr>
         </tbody>
-      </table>
+        </table>
+      </div>
     </div>
   );
 };

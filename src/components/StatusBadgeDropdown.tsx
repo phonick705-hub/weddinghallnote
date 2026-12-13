@@ -103,7 +103,7 @@ export const StatusBadgeDropdown: React.FC<StatusBadgeDropdownProps> = ({
         ref={buttonRef}
         type="button"
         onClick={handleToggle}
-        className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded-md border transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-2xs hover:opacity-90 active:scale-[0.98] ${cfg.bgClass} ${cfg.textClass} ${cfg.borderClass}`}
+        className={`inline-flex items-center gap-0.5 sm:gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-semibold rounded-md border transition-all cursor-pointer whitespace-nowrap shrink-0 shadow-2xs hover:opacity-90 active:scale-[0.98] ${cfg.bgClass} ${cfg.textClass} ${cfg.borderClass}`}
         title="클릭하여 진행 상태 변경"
       >
         <span>{cfg.label}</span>

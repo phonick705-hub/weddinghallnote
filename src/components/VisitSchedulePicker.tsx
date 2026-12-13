@@ -99,7 +99,7 @@ export const VisitSchedulePicker: React.FC<VisitSchedulePickerProps> = ({
         ref={buttonRef}
         type="button"
         onClick={handleToggle}
-        className={`inline-flex items-center gap-1 text-[11px] font-medium tracking-tight tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 rounded-md px-1 py-0.5 ${
+        className={`inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-medium tracking-tight tabular-nums transition-colors cursor-pointer whitespace-nowrap shrink-0 rounded-md px-0.5 sm:px-1 py-0.5 ${
           formatted
             ? 'text-stone-700 hover:bg-[#EAE5DC] hover:text-stone-900'
             : 'text-[#4A6B53] hover:bg-[#EAF1EC]'
